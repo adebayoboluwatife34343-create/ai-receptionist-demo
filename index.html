@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LeadSky AI Receptionist – never miss a client call</title>
+<meta name="description" content="An AI receptionist that answers every call 24/7, books consultations and texts you a summary. Built for personal-injury and immigration law firms and dental implant & cosmetic clinics.">
+<meta name="theme-color" content="#0b1b3a">
+<style>
+/* =====================================================================
+   CONFIG – fill these in once the Vapi account is ready.
+   Leave empty ("") to show the graceful "demo line coming soon" state.
+   (Config constants live in the <script> at the bottom of this file.)
+   ===================================================================== */
+:root{
+  --navy:#0b1b3a; --navy2:#13294f; --ink:#142038; --muted:#5b6780; --line:#e3e8f1;
+  --bg:#f6f8fc; --card:#fff; --accent:#2f6bff; --accent2:#18b394; --warn:#f08a1c; --red:#e5484d;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;font-size:16px}
+a{color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+section{padding:44px 0}
+h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
+h2{font-size:1.65rem;margin-bottom:10px}
+.sub{color:var(--muted);margin-bottom:24px;max-width:640px}
+.eyebrow{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font:inherit;font-weight:650;padding:14px 20px;border-radius:12px;text-decoration:none;min-height:48px;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn-dark{background:var(--navy);color:#fff}
+.btn-outline{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn-end{background:var(--red);color:#fff}
+
+/* top bar */
+.top{background:var(--navy);color:#fff;padding:12px 0;position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-weight:800;font-size:1.05rem;letter-spacing:-.01em}
+.logo span{color:#7fa6ff}
+.top a.btn{padding:9px 14px;min-height:40px;font-size:.9rem}
+
+/* hero */
+.hero{background:linear-gradient(160deg,var(--navy) 0%,#17356b 100%);color:#fff;padding:48px 0 56px}
+.hero h1{font-size:2.05rem;margin-bottom:14px}
+.hero p.lead{font-size:1.1rem;color:#d3ddf3;max-width:600px;margin-bottom:24px}
+.hero .cta{display:flex;flex-direction:column;gap:10px;max-width:420px}
+.pill{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);padding:5px 12px;border-radius:99px;font-size:.8rem;margin-bottom:16px}
+.hero .note{margin-top:14px;font-size:.85rem;color:#a9b9da}
+
+/* steps */
+.steps{display:grid;gap:14px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:flex;gap:14px;align-items:flex-start}
+.step .n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800}
+.step h3{font-size:1.05rem;margin-bottom:3px}
+.step p{color:var(--muted);font-size:.95rem}
+
+/* personas */
+.personas{display:grid;gap:16px}
+.persona{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column}
+.persona .tag{align-self:flex-start;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:#fff4e0;color:#9a5a00;padding:3px 9px;border-radius:99px;margin-bottom:10px}
+.persona h3{font-size:1.2rem;margin-bottom:6px}
+.persona p{color:var(--muted);font-size:.95rem;margin-bottom:12px}
+.persona ul{list-style:none;margin-bottom:16px;font-size:.92rem}
+.persona li{padding-left:22px;position:relative;margin-bottom:5px}
+.persona li:before{content:"✓";position:absolute;left:0;color:var(--accent2);font-weight:800}
+.persona .actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.status{font-size:.85rem;min-height:1.3em;color:var(--muted)}
+.status.live{color:var(--accent2);font-weight:600}
+.status.err{color:var(--red)}
+.soon{background:#eef2fa;border:1px dashed #b7c3dc;border-radius:12px;padding:12px 14px;font-size:.9rem;color:var(--muted)}
+.hint{font-size:.85rem;color:var(--muted);margin-top:14px}
+
+/* dashboard */
+.dash-tag{display:inline-block;background:#fff4e0;color:#9a5a00;font-weight:700;font-size:.75rem;padding:4px 10px;border-radius:99px;margin-bottom:12px}
+.dash{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 8px 30px rgba(11,27,58,.07)}
+.dash-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:#fbfcff}
+.dash-head b{font-size:1rem}
+.tabs{display:flex;gap:6px}
+.tab{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:99px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--muted)}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.kpi{padding:12px 14px;border-right:1px solid var(--line)}
+.kpi:last-child{border:0}
+.kpi b{display:block;font-size:1.4rem}
+.kpi span{font-size:.75rem;color:var(--muted)}
+.dash-body{display:grid}
+.calls{list-style:none;max-height:420px;overflow:auto}
+.call{padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;display:grid;gap:3px}
+.call:hover{background:#f6f9ff}
+.call.sel{background:#eaf0ff;box-shadow:inset 3px 0 0 var(--accent)}
+.call .r1{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.call .nm{font-weight:650}
+.call .tm{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.call .rs{font-size:.9rem;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.badge{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px}
+.u-high{background:#fde8e8;color:#b42318}
+.u-med{background:#fff1de;color:#a35a00}
+.u-low{background:#e5f6ef;color:#0b7a5a}
+.b-book{background:#e6eeff;color:#1d4fd8}
+.b-none{background:#eef0f5;color:#5b6780}
+.detail{padding:16px;background:#fbfcff;border-top:1px solid var(--line)}
+.detail h3{font-size:1.1rem;margin-bottom:2px}
+.detail .meta{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.field{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.field small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.field span{font-size:.92rem;font-weight:600;word-break:break-word}
+.field.full{grid-column:1/-1}
+.detail h4{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 6px}
+.summary{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:.93rem}
+.transcript{display:grid;gap:7px}
+.msg{padding:8px 11px;border-radius:12px;font-size:.9rem;max-width:92%}
+.msg.ai{background:#eaf0ff;justify-self:start}
+.msg.caller{background:#fff;border:1px solid var(--line);justify-self:end}
+.msg small{display:block;font-size:.68rem;font-weight:700;color:var(--muted);margin-bottom:1px}
+.sms{background:#1c1c1e;color:#fff;border-radius:16px;padding:11px 14px;font-size:.88rem;margin-top:4px;white-space:pre-line}
+
+/* trial */
+.trial{background:linear-gradient(160deg,var(--navy),#17356b);color:#fff;border-radius:22px;padding:28px 20px}
+.trial h2{color:#fff}
+.trial .sub{color:#c9d6f0}
+.tsteps{display:grid;gap:10px;margin:18px 0 22px}
+.ts{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:13px 15px}
+.ts b{display:block;margin-bottom:2px}
+.ts span{font-size:.92rem;color:#c9d6f0}
+.small-print{font-size:.82rem;color:#a9b9da;margin-top:12px}
+
+/* faq */
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+summary{cursor:pointer;padding:15px 16px;font-weight:650;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:1.3rem;line-height:1;color:var(--accent)}
+details[open] summary:after{content:"–"}
+details p{padding:0 16px 15px;color:var(--muted);font-size:.95rem}
+
+footer{background:var(--navy);color:#b9c6e3;padding:30px 0 40px;font-size:.88rem}
+footer a{color:#fff}
+footer p{margin-bottom:8px}
+
+@media(min-width:760px){
+  h2{font-size:2rem}
+  .hero{padding:80px 0 90px}
+  .hero h1{font-size:3rem;max-width:760px}
+  .hero .cta{flex-direction:row;max-width:none}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .personas{grid-template-columns:repeat(2,1fr)}
+  .dash-body{grid-template-columns:1fr 1.1fr}
+  .detail{border-top:0;border-left:1px solid var(--line)}
+  .calls{max-height:560px}
+  .tsteps{grid-template-columns:repeat(3,1fr)}
+  .trial{padding:40px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="logo">Lead<span>Sky</span> · AI Receptionist</div>
+    <a class="btn btn-primary" href="#personas">Try it</a>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<div class="hero">
+  <div class="wrap">
+    <span class="pill">For law firms &amp; dental clinics</span>
+    <h1>Never miss a client call again.</h1>
+    <p class="lead">Every missed call can be a lost client. Our AI receptionist answers every call, day or night, books the consultation, and texts you a clear summary. Nothing to install.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#personas">Talk to a demo receptionist</a>
+      <a class="btn btn-ghost" href="#trial">Get a 3-day free trial</a>
+    </div>
+    <p class="note">Demo only: the two firms below are fictional.</p>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h2>Four simple steps</h2>
+    <p class="sub">You don't need to change your website, your phone system or your software.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div><h3>We set up an AI that knows your firm</h3><p>We teach it your services, opening hours, locations and the questions you want asked on every new enquiry.</p></div></div>
+      <div class="step"><div class="n">2</div><div><h3>You forward your calls</h3><p>A two-minute phone setting. Forward all calls, or only when you're busy or closed. You keep your number.</p></div></div>
+      <div class="step"><div class="n">3</div><div><h3>It answers 24/7</h3><p>Warm, natural and never rushed. It takes the caller's details and what they need, and flags anything urgent.</p></div></div>
+      <div class="step"><div class="n">4</div><div><h3>It books and texts you a summary</h3><p>Consultation requests are logged for your team to confirm. You get a text or email summary after every call.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PERSONAS -->
+<section id="personas" style="background:#fff">
+  <div class="wrap">
+    <span class="eyebrow">Try it yourself</span>
+    <h2>Talk to a demo receptionist</h2>
+    <p class="sub">Pick a firm and speak to it as if you were a new caller. Both firms are fictional and made up for this demo.</p>
+    <div class="personas">
+
+      <div class="persona">
+        <span class="tag">Demo · fictional firm</span>
+        <h3>Harper &amp; Cole Injury Lawyers</h3>
+        <p>A fictional personal-injury law firm. Call as someone who has just been in a road accident.</p>
+        <ul><li>Takes name, number and what happened</li><li>Flags urgent matters</li><li>Requests a free consultation slot</li></ul>
+        <div class="actions" data-persona="law">
+          <button class="btn btn-primary js-call" type="button">🎙️ Talk to the receptionist</button>
+          <a class="btn btn-outline js-phone" href="#">📞 Call the demo number</a>
+          <div class="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="persona">
+        <span class="tag">Demo · fictional clinic</span>
+        <h3>Brightsmile Implant &amp; Cosmetic Dental</h3>
+        <p>A fictional dental clinic. Call as someone interested in dental implants or whitening.</p>
+        <ul><li>Takes name, number and treatment interest</li><li>Handles toothache and urgent cases</li><li>Requests a consultation slot</li></ul>
+        <div class="actions" data-persona="dental">
+          <button class="btn btn-primary js-call" type="button">🎙️ Talk to the receptionist</button>
+          <a class="btn btn-outline js-phone" href="#">📞 Call the demo number</a>
+          <div class="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+    </div>
+    <div id="soonBox" class="soon" style="margin-top:16px;display:none"><b>Demo line coming soon.</b> The live voice demo is being switched on. In the meantime, explore the example dashboard below, or <a href="mailto:leadsky026@gmail.com?subject=AI%20receptionist%20demo">email us</a> and we'll arrange a demo call.</div>
+    <p class="hint">Tip: allow microphone access when your browser asks. Use headphones in noisy places. Demo calls are short and may be limited.</p>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <div class="wrap">
+    <span class="eyebrow">What your team sees</span>
+    <h2>A simple dashboard for every call</h2>
+    <p class="sub">After each call, your team can see who called, why, how urgent it was, and whether a consultation was requested. Tap a call to open it.</p>
+    <span class="dash-tag">EXAMPLE DATA · not real callers or clients</span>
+
+    <div class="dash">
+      <div class="dash-head">
+        <b id="dashTitle">Harper &amp; Cole Injury Lawyers · Calls</b>
+        <div class="tabs">
+          <button class="tab on" type="button" data-set="law">Law firm</button>
+          <button class="tab" type="button" data-set="dental">Dental clinic</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="k1">5</b><span>Calls shown</span></div>
+        <div class="kpi"><b id="k2">3</b><span>Consultations requested</span></div>
+        <div class="kpi"><b id="k3">2</b><span>Urgent</span></div>
+      </div>
+      <div class="dash-body">
+        <ul class="calls" id="callList"></ul>
+        <div class="detail" id="detail"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRIAL -->
+<section id="trial">
+  <div class="wrap">
+    <div class="trial">
+      <span class="eyebrow" style="color:#7fa6ff">Free to try</span>
+      <h2>3-day free trial, built around your firm</h2>
+      <p class="sub">We don't give you a generic demo. We build a receptionist with your firm's own details, then you try it for three days.</p>
+      <div class="tsteps">
+        <div class="ts"><b>1. Send us your website</b><span>Just reply with your firm's name and website. That's all we need to start.</span></div>
+        <div class="ts"><b>2. We build yours</b><span>Your services, hours, locations and your questions, set up in your firm's name.</span></div>
+        <div class="ts"><b>3. Try it for 3 days</b><span>Call it, test it with your team, and listen to how it handles real-sounding enquiries.</span></div>
+      </div>
+      <a class="btn btn-primary" id="trialBtn" href="mailto:leadsky026@gmail.com?subject=3-day%20free%20trial%20-%20AI%20receptionist&body=Hi%20LeadSky%2C%0A%0AFirm%20name%3A%0AWebsite%3A%0AWhat%20we%20do%3A%0A%0AI%27d%20like%20to%20try%20the%20AI%20receptionist.">Request your free trial</a>
+      <p class="small-print">No payment and no card needed for the trial. If you like it, we agree a price and go live on your own number.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" style="background:#fff">
+  <div class="wrap">
+    <span class="eyebrow">Questions</span>
+    <h2>Simple answers</h2>
+    <div style="margin-top:18px">
+      <details><summary>Do I need any code or technical skills?</summary><p>No. You don't install anything and you don't touch your website. We set the receptionist up for you. You forward your calls (a short phone setting) and log in to a web page to see your calls.</p></details>
+      <details><summary>Can I keep my current phone number?</summary><p>Yes. Your clients keep calling the number they already know. You set your phone to forward calls to the AI: all calls, only after hours, or only when you're busy.</p></details>
+      <details><summary>Does it work after hours and at weekends?</summary><p>Yes. It answers 24 hours a day, every day. After hours it takes the caller's details, notes how urgent the matter is, and requests a consultation for your team to confirm when you're back.</p></details>
+      <details><summary>Will it give legal or medical advice?</summary><p>No. It never gives legal or medical advice. It collects the caller's details, explains what happens next, and passes everything to your team. For serious dental or medical emergencies it tells callers to contact emergency services.</p></details>
+      <details><summary>What does it cost to run?</summary><p>The trial is free. After that, we agree a one-off setup price with you, and your own phone number and call minutes are paid directly to the phone and AI providers. These are usually small, because you only pay for the minutes actually used. We'll give you an estimate based on your call volume before you decide.</p></details>
+      <details><summary>Is this page showing real clients?</summary><p>No. The firms, callers and calls on this page are fictional examples made to show how it works. We're not claiming any existing clients.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:#fff">LeadSky</b> · AI Receptionist</p>
+    <p>Questions or want a free trial? Email <a href="mailto:leadsky026@gmail.com">leadsky026@gmail.com</a></p>
+    <p>Harper &amp; Cole Injury Lawyers and Brightsmile Implant &amp; Cosmetic Dental are fictional firms used for demonstration only. All dashboard data is example data.</p>
+  </div>
+</footer>
+
+<script type="module">
+/* =====================================================================
+   ★ CONFIG – DROP IN VALUES HERE ★
+   Leave "" to show the "demo line coming soon" state.
+   ===================================================================== */
+const VAPI_PUBLIC_KEY    = "";   // Vapi dashboard → API keys → PUBLIC key (safe to put in a web page)
+const LAW_ASSISTANT_ID   = "";   // Vapi assistant ID for Harper & Cole (assistants/law-firm.md)
+const DENTAL_ASSISTANT_ID= "";   // Vapi assistant ID for Brightsmile (assistants/dental.md)
+const DEMO_PHONE         = "";   // e.g. "+1 555 123 4567" – the free Vapi inbound number (shared by both personas, or set per persona below)
+const LAW_PHONE          = "";   // optional: separate number for the law demo (falls back to DEMO_PHONE)
+const DENTAL_PHONE       = "";   // optional: separate number for the dental demo (falls back to DEMO_PHONE)
+/* ===================================================================== */
+
+const PERSONAS = {
+  law:    { assistantId: LAW_ASSISTANT_ID,    phone: LAW_PHONE || DEMO_PHONE },
+  dental: { assistantId: DENTAL_ASSISTANT_ID, phone: DENTAL_PHONE || DEMO_PHONE }
+};
+
+/* ---------- Call buttons ---------- */
+let vapi = null, activeBtn = null, activeSet = null;
+const anyLive = VAPI_PUBLIC_KEY && (LAW_ASSISTANT_ID || DENTAL_ASSISTANT_ID) || DEMO_PHONE || LAW_PHONE || DENTAL_PHONE;
+if (!anyLive) document.getElementById('soonBox').style.display = 'block';
+
+async function getVapi(){
+  if (vapi) return vapi;
+  const mod = await import('https://esm.sh/@vapi-ai/web@2');
+  const Vapi = mod.default || mod.Vapi;
+  vapi = new Vapi(VAPI_PUBLIC_KEY);
+  vapi.on('call-start', () => { if(activeSet){ setBtn(activeBtn,'🔴 End call',true); setStatus(activeSet,'Connected. Say hello!','live'); } });
+  vapi.on('call-end',   () => reset());
+  vapi.on('speech-start', () => activeSet && setStatus(activeSet,'Receptionist is speaking…','live'));
+  vapi.on('speech-end',   () => activeSet && setStatus(activeSet,'Listening…','live'));
+  vapi.on('error', e => { console.error(e); if(activeSet) setStatus(activeSet,'Sorry, the demo line could not connect. Please try again shortly.','err'); reset(true); });
+  return vapi;
+}
+function setBtn(btn,label,end){ btn.textContent = label; btn.classList.toggle('btn-end',!!end); btn.classList.toggle('btn-primary',!end); btn.disabled=false; }
+function setStatus(set,msg,cls){ const s=set.querySelector('.status'); s.textContent=msg; s.className='status '+(cls||''); }
+function reset(keepMsg){
+  if(activeBtn){ setBtn(activeBtn,'🎙️ Talk to the receptionist',false); }
+  if(activeSet && !keepMsg) setStatus(activeSet,'Call ended. Thanks for trying it!','');
+  activeBtn=null; activeSet=null;
+}
+
+document.querySelectorAll('.actions').forEach(set=>{
+  const key = set.dataset.persona, cfg = PERSONAS[key];
+  const btn = set.querySelector('.js-call'), tel = set.querySelector('.js-phone');
+  const browserLive = !!(VAPI_PUBLIC_KEY && cfg.assistantId);
+
+  if (cfg.phone){ tel.href = 'tel:' + cfg.phone.replace(/[^+\d]/g,''); tel.textContent = '📞 Call ' + cfg.phone; }
+  else tel.style.display = 'none';
+
+  if (!browserLive){
+    btn.textContent = '🎙️ Demo line coming soon';
+    btn.disabled = true;
+    if(!cfg.phone) setStatus(set,'The live demo line is being switched on. Check back soon.','');
+  }
+
+  btn.addEventListener('click', async ()=>{
+    if(!browserLive) return;
+    if(activeBtn === btn){ vapi && vapi.stop(); return; }
+    if(activeBtn){ vapi && vapi.stop(); }
+    activeBtn = btn; activeSet = set;
+    btn.disabled = true; btn.textContent = 'Connecting…';
+    setStatus(set,'Please allow microphone access if asked…','');
+    try{ const v = await getVapi(); await v.start(cfg.assistantId); }
+    catch(e){ console.error(e); setStatus(set,'Could not start the call. Check your microphone permission and try again.','err'); reset(true); }
+  });
+});
+
+/* ---------- Example dashboard (ALL DATA BELOW IS FICTIONAL) ---------- */
+const DATA = {
+  law: {
+    title:'Harper & Cole Injury Lawyers · Calls',
+    calls:[
+      {id:1,name:'Daniel Reyes',when:'Today · 07:42',phone:'+1 555 010 2231',reason:'Road traffic accident, whiplash',urgency:'high',booked:'Free consultation · Tomorrow 10:00',
+       summary:'Caller was rear-ended at a junction two days ago and is having neck pain. He has been to urgent care. Wants to know if he has a claim. Asked for the earliest consultation.',
+       sms:'New call: Daniel Reyes (+1 555 010 2231)\nRoad accident, neck pain. URGENT\nWants consultation tomorrow 10:00 – please confirm.',
+       t:[['ai','Good morning, Harper & Cole Injury Lawyers, this is the virtual receptionist. How can I help?'],['caller','Hi, I was in a car accident on Saturday and my neck really hurts.'],['ai','I\'m sorry to hear that. May I take your name and the best number to reach you on?'],['caller','Daniel Reyes, 555 010 2231.'],['ai','Thank you, Daniel. I can\'t give legal advice, but I can request a free consultation with the team. Would tomorrow morning suit you?']]},
+      {id:2,name:'Priya Natarajan',when:'Today · 02:15 (after hours)',phone:'+1 555 010 8874',reason:'Workplace injury, fall at warehouse',urgency:'med',booked:'Consultation requested · Fri 14:00',
+       summary:'Called after hours. Slipped on a wet floor at work last week, injured her wrist, and has been off work. Employer has not yet filed a report. Prefers an afternoon call.',
+       sms:'New call: Priya Natarajan (+1 555 010 8874)\nWorkplace fall, wrist injury. After hours.\nPrefers Fri 14:00 – please confirm.',
+       t:[['ai','Thank you for calling Harper & Cole. Our office is closed right now, but I can take your details so the team can follow up.'],['caller','I hurt my wrist at work last week.'],['ai','I\'m sorry to hear that. Could I take your full name?']]},
+      {id:3,name:'Mark Ellison',when:'Yesterday · 16:30',phone:'+1 555 010 4410',reason:'Asking about fees',urgency:'low',booked:null,
+       summary:'General question about how fees work. Not currently injured. The receptionist explained the team will go through fees on a consultation. Caller will think about it.',
+       sms:'New call: Mark Ellison (+1 555 010 4410)\nFee enquiry only. No consultation requested.',
+       t:[['caller','How much do you charge?'],['ai','Our team can explain how fees work during a free consultation. Would you like me to request one?'],['caller','Not right now, thanks.']]},
+      {id:4,name:'Sofia Marchetti',when:'Yesterday · 11:05',phone:'+1 555 010 7782',reason:'Medical negligence enquiry',urgency:'high',booked:'Consultation requested · Today 15:30',
+       summary:'Caller believes a surgical procedure last month was mishandled and she now has complications. She is anxious and wants to speak to someone as soon as possible. Marked urgent for a call back.',
+       sms:'New call: Sofia Marchetti (+1 555 010 7782)\nMedical negligence, complications. URGENT\nWants call back today 15:30.',
+       t:[['ai','Harper & Cole Injury Lawyers, how can I help?'],['caller','I think my operation went wrong and I\'m still in pain.'],['ai','I\'m sorry you\'re going through that. I\'ll make sure the team knows it\'s urgent. May I take your name?']]},
+      {id:5,name:'Tom Whitfield',when:'Mon · 18:50',phone:'+1 555 010 3305',reason:'Slip and fall in a shop',urgency:'med',booked:'Consultation requested · Wed 09:30',
+       summary:'Fell on a wet floor in a supermarket two weeks ago. Has photos and a bruised knee. Wants to know what to do next. Booked a consultation for Wednesday morning.',
+       sms:'New call: Tom Whitfield (+1 555 010 3305)\nSlip and fall, knee injury.\nConsultation Wed 09:30 – please confirm.',
+       t:[['ai','Good evening, Harper & Cole. How can I help?'],['caller','I slipped in a shop a couple of weeks ago.'],['ai','I\'m sorry to hear that. Could I take your name and number?']]}
+    ]
+  },
+  dental: {
+    title:'Brightsmile Implant & Cosmetic Dental · Calls',
+    calls:[
+      {id:1,name:'Karen Whitaker',when:'Today · 08:10',phone:'+44 7700 900 123',reason:'Dental implant enquiry (two missing molars)',urgency:'low',booked:'Implant consultation · Thu 11:00',
+       summary:'Caller has two missing molars and wants to know about implants. Asked about financing. The receptionist explained the dentist will discuss options and costs at the consultation. Requested Thursday morning.',
+       sms:'New call: Karen Whitaker (+44 7700 900 123)\nImplant enquiry – 2 missing molars.\nConsultation Thu 11:00 – please confirm.',
+       t:[['ai','Good morning, Brightsmile Implant & Cosmetic Dental. How can I help?'],['caller','I\'m interested in dental implants.'],['ai','Lovely. Could I take your name, and is it for one tooth or several?']]},
+      {id:2,name:'James Oduya',when:'Today · 06:25 (after hours)',phone:'+44 7700 900 456',reason:'Severe toothache, swelling',urgency:'high',booked:'Urgent call-back requested',
+       summary:'Called outside opening hours with severe toothache and facial swelling since last night. The receptionist advised that if he has trouble breathing or swallowing he should call emergency services. Marked urgent for a morning call-back.',
+       sms:'URGENT: James Oduya (+44 7700 900 456)\nSevere toothache and swelling. After hours.\nPlease call back as soon as the clinic opens.',
+       t:[['caller','My tooth is killing me and my face is swollen.'],['ai','I\'m sorry you\'re in pain. If you have trouble breathing or swallowing, please call emergency services now. Otherwise, may I take your name and number so the team can call you first thing?']]},
+      {id:3,name:'Aisha Rahman',when:'Yesterday · 15:20',phone:'+44 7700 900 789',reason:'Teeth whitening and veneers',urgency:'low',booked:'Cosmetic consultation · Sat 10:00',
+       summary:'Interested in whitening and possibly veneers before a wedding in three months. Requested a Saturday morning cosmetic consultation.',
+       sms:'New call: Aisha Rahman (+44 7700 900 789)\nWhitening / veneers, wedding in 3 months.\nConsultation Sat 10:00 – please confirm.',
+       t:[['ai','Brightsmile, how can I help?'],['caller','I want to whiten my teeth and maybe get veneers.'],['ai','Wonderful. Do you have an event coming up?']]},
+      {id:4,name:'Peter Nowak',when:'Yesterday · 09:48',phone:'+44 7700 900 210',reason:'Broken front tooth after a fall',urgency:'high',booked:'Emergency appointment requested · Today',
+       summary:'Chipped a front tooth. Minor bleeding that has stopped. Asked to be seen today. Marked urgent for the team.',
+       sms:'URGENT: Peter Nowak (+44 7700 900 210)\nChipped front tooth. Wants to be seen today.',
+       t:[['caller','I\'ve chipped my front tooth.'],['ai','I\'m sorry to hear that. Is it bleeding or is there significant pain?']]},
+      {id:5,name:'Linda Brooks',when:'Mon · 17:30',phone:'+44 7700 900 332',reason:'Price of full-mouth implants',urgency:'med',booked:null,
+       summary:'Asked about the cost of full-mouth implants. Prefers to discuss in person but is not ready to book yet. Team will email a brochure.',
+       sms:'New call: Linda Brooks (+44 7700 900 332)\nFull-mouth implant pricing. No booking yet.',
+       t:[['caller','How much are full-mouth implants?'],['ai','The dentist can give you an accurate quote at a consultation. Would you like to book one?'],['caller','Not yet.']]}
+    ]
+  }
+};
+
+const $ = id => document.getElementById(id);
+let setKey = 'law', selId = 1;
+const uLabel = {high:['u-high','Urgent'],med:['u-med','Medium'],low:['u-low','Low']};
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function renderList(){
+  const d = DATA[setKey];
+  $('dashTitle').textContent = d.title;
+  $('k1').textContent = d.calls.length;
+  $('k2').textContent = d.calls.filter(c=>c.booked).length;
+  $('k3').textContent = d.calls.filter(c=>c.urgency==='high').length;
+  $('callList').innerHTML = d.calls.map(c=>`
+    <li class="call ${c.id===selId?'sel':''}" data-id="${c.id}" tabindex="0">
+      <div class="r1"><span class="nm">${esc(c.name)}</span><span class="tm">${esc(c.when)}</span></div>
+      <div class="rs">${esc(c.reason)}</div>
+      <div class="badges"><span class="badge ${uLabel[c.urgency][0]}">${uLabel[c.urgency][1]}</span>
+      <span class="badge ${c.booked?'b-book':'b-none'}">${c.booked?'Consultation requested':'No booking'}</span></div>
+    </li>`).join('');
+}
+function renderDetail(){
+  const c = DATA[setKey].calls.find(x=>x.id===selId);
+  $('detail').innerHTML = `
+    <h3>${esc(c.name)}</h3>
+    <div class="meta">${esc(c.when)} · example data</div>
+    <div class="fields">
+      <div class="field"><small>Phone</small><span>${esc(c.phone)}</span></div>
+      <div class="field"><small>Urgency</small><span>${uLabel[c.urgency][1]}</span></div>
+      <div class="field full"><small>Reason for call</small><span>${esc(c.reason)}</span></div>
+      <div class="field full"><small>Booked consultation</small><span>${c.booked?esc(c.booked):'None requested'}</span></div>
+    </div>
+    <h4>AI summary</h4><div class="summary">${esc(c.summary)}</div>
+    <h4>Text sent to the team</h4><div class="sms">${esc(c.sms)}</div>
+    <h4>Transcript (excerpt)</h4>
+    <div class="transcript">${c.t.map(m=>`<div class="msg ${m[0]}"><small>${m[0]==='ai'?'Receptionist':'Caller'}</small>${esc(m[1])}</div>`).join('')}</div>`;
+}
+function select(id){ selId=id; renderList(); renderDetail(); }
+$('callList').addEventListener('click',e=>{ const li=e.target.closest('.call'); if(li) select(+li.dataset.id); });
+$('callList').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const li=e.target.closest('.call'); if(li) select(+li.dataset.id);} });
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  setKey=t.dataset.set; selId=1; renderList(); renderDetail();
+}));
+renderList(); renderDetail();
+</script>
+</body>
+</html>
