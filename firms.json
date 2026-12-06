@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "law",
+    "name": "Harper & Cole Injury Lawyers",
+    "kind": "law",
+    "demo": true,
+    "assistantIds": ["a48b4431-a397-4133-9a97-feabde8a48a6"],
+    "notifyEmail": "leadsky026@gmail.com",
+    "bookingUrl": ""
+  },
+  {
+    "slug": "dental",
+    "name": "Brightsmile Implant & Cosmetic Dental",
+    "kind": "dental",
+    "demo": true,
+    "assistantIds": ["25b3b5d8-da17-45c6-bdae-5796bccecc09"],
+    "notifyEmail": "leadsky026@gmail.com",
+    "bookingUrl": ""
+  }
+]

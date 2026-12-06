@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Firm dashboard · LeadSky AI Receptionist</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1b3a">
+<link rel="icon" href="favicon.png">
+<style>
+:root{--navy:#0b1b3a;--ink:#142038;--muted:#5b6780;--line:#e3e8f1;--bg:#f6f8fc;--accent:#2f6bff;--green:#0b7a5a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:16px}
+.top{background:var(--navy);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.top b{font-size:1rem}.top b span{color:#7fa6ff}.top a,.top button{color:#fff;font-size:.85rem;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:7px 11px;text-decoration:none;font-family:inherit;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.demo{background:#fff4e0;color:#8a5200;border:1px solid #f5d9a8;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.login{max-width:420px;margin:30px auto}
+.login h1{font-size:1.4rem;margin-bottom:6px}.login p{color:var(--muted);font-size:.95rem;margin-bottom:14px}
+label{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+select,input{width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;width:100%;margin-top:14px;min-height:48px}
+.err{color:#b42318;font-size:.9rem;margin-top:10px;min-height:1.2em}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end;margin-bottom:12px}
+.head h1{font-size:1.35rem}.head small{color:var(--muted);display:block;font-size:.82rem}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}.kpi b{font-size:1.3rem;display:block}.kpi span{font-size:.72rem;color:var(--muted)}
+.filters{display:flex;gap:8px;margin-bottom:10px}.filters input{flex:1}.filters select{width:auto}
+.grid{display:grid;gap:12px}
+.list{list-style:none;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;max-height:70vh;overflow-y:auto}
+.item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:hover{background:#f6f9ff}.item.sel{background:#eaf0ff;box-shadow:inset 3px 0 0 var(--accent)}
+.r1{display:flex;justify-content:space-between;gap:8px}.nm{font-weight:700}.tm{font-size:.76rem;color:var(--muted);white-space:nowrap}
+.rs{font-size:.88rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.badge{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef0f5;color:#5b6780}
+.u-high{background:#fde8e8;color:#b42318}.u-medium{background:#fff1de;color:#a35a00}.u-low{background:#e5f6ef;color:#0b7a5a}.b-book{background:#e6eeff;color:#1d4fd8}
+.detail{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.detail h2{font-size:1.15rem}.meta{font-size:.84rem;color:var(--muted);margin-bottom:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.f{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.f small{display:block;font-size:.68rem;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}.f span{font-weight:650;font-size:.92rem;word-break:break-word}.f.full{grid-column:1/-1}
+h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
+.sum{background:#f8faff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.93rem}
+.tr{display:grid;gap:6px}.msg{padding:8px 11px;border-radius:12px;font-size:.9rem;max-width:92%}.msg small{display:block;font-size:.66rem;font-weight:700;color:var(--muted)}
+.msg.ai{background:#eaf0ff;justify-self:start}.msg.caller{background:#fff;border:1px solid var(--line);justify-self:end}
+audio{width:100%;margin-top:4px}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+.back{display:none;margin-bottom:10px;background:none;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+@media(max-width:799px){.grid.has-sel .list{display:none}.grid:not(.has-sel) .detail{display:none}.back{display:inline-block}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:800px){.grid{grid-template-columns:minmax(300px,1fr) 1.3fr}.detail{position:sticky;top:70px;max-height:80vh;overflow:auto}}
+</style>
+</head>
+<body>
+<div class="top"><b>Lead<span>Sky</span> · Firm dashboard</b><div style="display:flex;gap:6px"><a href="./">Demo site</a><button id="logout" type="button" style="display:none">Log out</button></div></div>
+<div class="wrap">
+  <div class="demo"><b>Demo.</b> The firms here are fictional demo firms. Conversations are real test calls and chats with the demo receptionist. New conversations appear within about 5–15 minutes.</div>
+
+  <div id="loginView" class="card login">
+    <h1>Firm login</h1>
+    <p>Choose your firm and enter your dashboard password. Your call data is encrypted and only opens with this password.</p>
+    <form id="loginForm">
+      <label for="firm">Firm</label><select id="firm"></select>
+      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Open dashboard</button>
+      <div class="err" id="err" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <div id="appView" style="display:none">
+    <div class="head"><div><h1 id="firmName"></h1><small id="synced"></small></div></div>
+    <div class="kpis">
+      <div class="kpi"><b id="kTotal">0</b><span>Conversations</span></div>
+      <div class="kpi"><b id="kBook">0</b><span>Consultations requested</span></div>
+      <div class="kpi"><b id="kUrgent">0</b><span>Urgent</span></div>
+      <div class="kpi"><b id="kWeek">0</b><span>Last 7 days</span></div>
+    </div>
+    <div class="filters"><input id="q" placeholder="Search name, phone, reason…" aria-label="Search"><select id="fUrg" aria-label="Urgency"><option value="">All</option><option value="high">Urgent</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+    <label style="display:flex;gap:6px;align-items:center;text-transform:none;font-weight:500;margin:0 0 10px"><input type="checkbox" id="showEmpty" style="width:auto"> Show calls with no conversation</label>
+    <div class="grid" id="grid">
+      <ul class="list" id="list"></ul>
+      <div class="detail" id="detail"><div class="empty">Select a conversation to see the summary, transcript and recording.</div></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function decrypt(env, pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(env.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+let DATA = null, SEL = null, FIRM = null;
+const params = new URLSearchParams(location.search);
+const firms = await (await fetch('firms.json?' + Date.now())).json();
+$('firm').innerHTML = firms.map((f) => `<option value="${esc(f.slug)}">${esc(f.name)}${f.demo ? ' (demo)' : ''}</option>`).join('');
+if (params.get('firm')) $('firm').value = params.get('firm');
+
+async function load(slug, pw) {
+  const r = await fetch(`data/${slug}.json?` + Date.now());
+  if (!r.ok) throw new Error('No data yet for this firm. Try again in a few minutes.');
+  try { return await decrypt(await r.json(), pw); } catch { throw new Error('Wrong password.'); }
+}
+async function open(slug, pw, silent) {
+  try {
+    DATA = await load(slug, pw); FIRM = slug;
+    sessionStorage.setItem('lsk_' + slug, pw); sessionStorage.setItem('lsk_last', slug);
+    $('loginView').style.display = 'none'; $('appView').style.display = 'block'; $('logout').style.display = 'inline-block';
+    render();
+    const h = location.hash.match(/call=([\w-]+)/); if (h) select(h[1]);
+  } catch (e) { if (!silent) $('err').textContent = e.message; }
+}
+$('loginForm').addEventListener('submit', (e) => { e.preventDefault(); $('err').textContent = 'Opening…'; open($('firm').value, $('pw').value); });
+$('logout').addEventListener('click', () => { sessionStorage.clear(); location.href = location.pathname; });
+const last = params.get('firm') || sessionStorage.getItem('lsk_last');
+if (last && sessionStorage.getItem('lsk_' + last)) open(last, sessionStorage.getItem('lsk_' + last), true);
+setInterval(async () => { if (FIRM) { try { DATA = await load(FIRM, sessionStorage.getItem('lsk_' + FIRM)); render(); } catch {} } }, 60000);
+
+const fmt = (iso) => iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+const nameOf = (c) => (c.data?.caller_name && c.data.caller_name !== 'unknown') ? c.data.caller_name : (c.hasConversation ? 'Unknown caller' : 'No conversation');
+function visible() {
+  const q = $('q').value.toLowerCase(), u = $('fUrg').value, showEmpty = $('showEmpty').checked;
+  return DATA.calls.filter((c) => (showEmpty || c.hasConversation) && (!u || c.data?.urgency === u) &&
+    (!q || [nameOf(c), c.data?.phone, c.data?.reason, c.summary, c.from].join(' ').toLowerCase().includes(q)));
+}
+function render() {
+  const f = DATA.firm; $('firmName').textContent = f.name + (f.demo ? ' · demo' : '');
+  $('synced').textContent = 'Last synced ' + fmt(DATA.syncedAt) + (DATA.emailConfigured ? ' · email summaries on' : ' · email summaries not set up yet');
+  const real = DATA.calls.filter((c) => c.hasConversation);
+  $('kTotal').textContent = real.length;
+  $('kBook').textContent = real.filter((c) => c.data?.consultation_requested).length;
+  $('kUrgent').textContent = real.filter((c) => c.data?.urgency === 'high').length;
+  $('kWeek').textContent = real.filter((c) => Date.now() - new Date(c.createdAt) < 7 * 864e5).length;
+  const v = visible();
+  $('list').innerHTML = v.length ? v.map((c) => `<li class="item ${c.id === SEL ? 'sel' : ''}" data-id="${c.id}" tabindex="0">
+    <div class="r1"><span class="nm">${esc(nameOf(c))}</span><span class="tm">${esc(fmt(c.createdAt))}</span></div>
+    <div class="rs">${esc(c.data?.reason || c.summary || '—')}</div>
+    <div class="badges">${c.data?.urgency ? `<span class="badge u-${esc(c.data.urgency)}">${c.data.urgency === 'high' ? 'Urgent' : esc(c.data.urgency)}</span>` : ''}
+    ${c.data?.consultation_requested ? '<span class="badge b-book">Consultation requested</span>' : ''}<span class="badge">${esc(c.channel)}</span></div></li>`).join('')
+    : '<li class="empty">No conversations yet.</li>';
+}
+function select(id) {
+  const c = DATA.calls.find((x) => x.id === id); if (!c) return; SEL = id; history.replaceState(null, '', '#call=' + id);
+  $('grid').classList.add('has-sel'); render();
+  const d = c.data || {};
+  const book = DATA.firm.bookingUrl ? `<p style="margin-top:8px"><a href="${esc(DATA.firm.bookingUrl)}" target="_blank" rel="noopener">Send booking link</a></p>` : '';
+  $('detail').innerHTML = `<button class="back" id="back" type="button">← All conversations</button>
+    <h2>${esc(nameOf(c))}</h2><div class="meta">${esc(fmt(c.createdAt))} · ${esc(c.channel)}${c.durationSec != null ? ' · ' + Math.floor(c.durationSec / 60) + 'm ' + (c.durationSec % 60) + 's' : ''}</div>
+    <div class="fields">
+      <div class="f"><small>Phone</small><span>${d.phone ? `<a href="tel:${esc(String(d.phone).replace(/[^+\d]/g, ''))}">${esc(d.phone)}</a>` : esc(c.from || '—')}</span></div>
+      <div class="f"><small>Urgency</small><span>${esc(d.urgency || '—')}</span></div>
+      <div class="f full"><small>${DATA.firm.kind === 'dental' ? 'Treatment' : 'Case type'}</small><span>${esc(d.reason || '—')}</span></div>
+      <div class="f full"><small>Preferred consultation time</small><span>${esc(d.preferred_time || '—')}${d.consultation_requested ? ' · consultation requested' : ''}</span></div>
+      ${d.email ? `<div class="f full"><small>Email</small><span>${esc(d.email)}</span></div>` : ''}
+      ${d.emergency_advised ? '<div class="f full"><small>Note</small><span>Caller was advised to contact emergency services</span></div>' : ''}
+    </div>${book}
+    <h3>AI summary</h3><div class="sum">${esc(c.summary || 'Summary not available.')}</div>
+    ${d.details ? `<h3>Details</h3><div class="sum">${esc(d.details)}</div>` : ''}
+    ${c.recordingUrl ? `<h3>Recording</h3><audio controls preload="none" src="${esc(c.recordingUrl)}"></audio>` : ''}
+    <h3>Transcript</h3><div class="tr">${(c.messages || []).map((m) => `<div class="msg ${m.role}"><small>${m.role === 'ai' ? 'Receptionist' : 'Caller'} · ${m.t}s</small>${esc(m.text)}</div>`).join('') || '<div class="empty">No transcript.</div>'}</div>`;
+  $('back').addEventListener('click', () => { SEL = null; $('grid').classList.remove('has-sel'); history.replaceState(null, '', location.pathname + location.search); render(); });
+  if (innerWidth < 800) scrollTo(0, 0);
+}
+$('list').addEventListener('click', (e) => { const li = e.target.closest('.item'); if (li) select(li.dataset.id); });
+$('list').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const li = e.target.closest('.item'); if (li) select(li.dataset.id); } });
+['q', 'fUrg', 'showEmpty'].forEach((id) => $(id).addEventListener('input', () => DATA && render()));
+</script>
+</body>
+</html>
