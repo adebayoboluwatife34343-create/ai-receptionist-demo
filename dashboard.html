@@ -87,6 +87,11 @@ audio{width:100%;margin-top:4px}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function decryptRaw(env, pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(env.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.ct)));
+}
 async function decrypt(env, pw) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(env.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
@@ -159,8 +164,17 @@ function select(id) {
     </div>${book}
     <h3>AI summary</h3><div class="sum">${esc(c.summary || 'Summary not available.')}</div>
     ${d.details ? `<h3>Details</h3><div class="sum">${esc(d.details)}</div>` : ''}
-    ${c.recordingUrl ? `<h3>Recording</h3><audio controls preload="none" src="${esc(c.recordingUrl)}"></audio>` : ''}
+    ${c.recordingFile ? `<h3>Recording</h3><button class="btn" id="playRec" type="button" style="width:auto;margin:0">▶ Load recording</button><audio id="rec" controls style="display:none"></audio>` : ''}
     <h3>Transcript</h3><div class="tr">${(c.messages || []).map((m) => `<div class="msg ${m.role}"><small>${m.role === 'ai' ? 'Receptionist' : 'Caller'} · ${m.t}s</small>${esc(m.text)}</div>`).join('') || '<div class="empty">No transcript.</div>'}</div>`;
+  const pr = $('playRec');
+  if (pr) pr.addEventListener('click', async () => {
+    pr.textContent = 'Decrypting…';
+    try {
+      const env = await (await fetch(c.recordingFile + '?' + Date.now())).json();
+      const bytes = await decryptRaw(env, sessionStorage.getItem('lsk_' + FIRM));
+      const a = $('rec'); a.src = URL.createObjectURL(new Blob([bytes], { type: env.mime || 'audio/mpeg' })); a.style.display = 'block'; pr.remove(); a.play().catch(() => {});
+    } catch (e) { pr.textContent = 'Recording unavailable'; }
+  });
   $('back').addEventListener('click', () => { SEL = null; $('grid').classList.remove('has-sel'); history.replaceState(null, '', location.pathname + location.search); render(); });
   if (innerWidth < 800) scrollTo(0, 0);
 }

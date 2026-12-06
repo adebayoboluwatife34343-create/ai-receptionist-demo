@@ -7,13 +7,17 @@
 //   optional SMTP_USER + SMTP_PASS (+ SMTP_HOST, SMTP_PORT) or RESEND_API_KEY (+ RESEND_FROM).
 import fs from 'node:fs';
 import path from 'node:path';
-import { encrypt, decrypt } from './crypto.mjs';
+import { encrypt, decrypt, encryptBytes } from './crypto.mjs';
+import { emailFor } from './email.mjs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const SITE = process.env.SITE_URL || 'https://adebayoboluwatife34343-create.github.io/ai-receptionist-demo';
 const KEY = process.env.VAPI_PRIVATE_KEY;
 const PASSWORDS = JSON.parse(process.env.FIRM_PASSWORDS || '{}');
 const MAX_CALLS = 300;
+const MAX_RECORDINGS = 60; // keep the newest N encrypted recordings per firm
 if (!KEY) { console.error('VAPI_PRIVATE_KEY is not set'); process.exit(1); }
 
 const vapi = async (p) => {
@@ -37,36 +41,37 @@ function mapCall(c) {
     from: (c.customer && c.customer.number) || null, endedReason: c.endedReason || null,
     summary: a.summary || '', data: a.structuredData || {}, messages: msgs,
     transcript: art.transcript || c.transcript || '',
-    recordingUrl: art.recordingUrl || c.recordingUrl || (art.recording && art.recording.mono && art.recording.mono.combinedUrl) || null,
+    hasRecording: !!(art.recordingUrl || c.recordingUrl),
     hasConversation: msgs.some((m) => m.role === 'caller'),
   };
 }
 
-// ---------- email ----------
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-function emailFor(firm, call) {
-  const d = call.data || {};
-  const name = d.caller_name && d.caller_name !== 'unknown' ? d.caller_name : 'Unknown caller';
-  const urg = (d.urgency || 'unknown').toUpperCase();
-  const link = `${SITE}/dashboard.html?firm=${firm.slug}#call=${call.id}`;
-  const subject = `${urg === 'HIGH' ? 'URGENT: ' : ''}New ${call.channel === 'chat' ? 'chat' : 'call'} – ${name} – ${d.reason || 'enquiry'}${firm.demo ? ' [demo]' : ''}`;
-  const when = new Date(call.createdAt).toUTCString();
-  const rows = [
-    ['Caller', name], ['Phone', d.phone || call.from || '—'], ['Email', d.email || '—'],
-    [firm.kind === 'dental' ? 'Treatment' : 'Case type', d.reason || '—'], ['Urgency', urg],
-    ['Preferred consultation time', d.preferred_time || '—'], ['Channel', call.channel], ['When', when],
-  ];
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#142038">
-  <p style="color:#5b6780;font-size:12px;margin:0 0 6px">${esc(firm.name)} · AI receptionist${firm.demo ? ' · DEMO (fictional firm)' : ''}</p>
-  <h2 style="margin:0 0 12px;font-size:20px">${esc(subject)}</h2>
-  <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #e3e8f1;color:#5b6780;width:42%">${esc(k)}</td><td style="padding:6px 8px;border-bottom:1px solid #e3e8f1;font-weight:bold">${esc(v)}</td></tr>`).join('')}</table>
-  <h3 style="font-size:15px;margin:16px 0 6px">Summary</h3><p style="margin:0;font-size:14px;line-height:1.5">${esc(call.summary || 'No summary available.')}</p>
-  ${d.details ? `<p style="margin:8px 0 0;font-size:14px;color:#5b6780">Details: ${esc(d.details)}</p>` : ''}
-  <p style="margin:18px 0"><a href="${link}" style="background:#2f6bff;color:#fff;padding:11px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Open transcript${call.recordingUrl ? ' & recording' : ''}</a></p>
-  <p style="font-size:12px;color:#5b6780">Please confirm the consultation with the caller. The AI receptionist does not give legal or medical advice.<br>Sent by LeadSky AI Receptionist.</p></div>`;
-  const text = `${subject}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nSummary: ${call.summary}\n\nTranscript${call.recordingUrl ? ' and recording' : ''}: ${link}\n\nSent by LeadSky AI Receptionist.`;
-  return { subject, html, text };
+// ---------- recordings ----------
+// Vapi recordings are private; the API returns short-lived presigned URLs. We download the mono
+// recording, compress it to a small MP3 (ffmpeg, preinstalled on GitHub runners) and store it
+// encrypted with the firm's password, so only the dashboard can play it.
+async function saveRecording(firm, call, pw) {
+  const rel = `data/rec/${firm.slug}-${call.id}.json`;
+  const out = path.join(ROOT, rel);
+  if (fs.existsSync(out)) return rel;
+  const full = await vapi('/call/' + call.id);
+  const url = full.artifact?.presignedMonoUrl || full.artifact?.recording?.presignedMonoUrl;
+  if (!url) return null;
+  const r = await fetch(url); if (!r.ok) { console.log(`[${firm.slug}] recording download ${r.status} for ${call.id}`); return null; }
+  let bytes = new Uint8Array(await r.arrayBuffer()), mime = 'audio/wav';
+  try {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
+    fs.writeFileSync(path.join(tmp, 'in.wav'), bytes);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(tmp, 'in.wav'), '-ac', '1', '-ar', '22050', '-b:a', '40k', path.join(tmp, 'out.mp3')]);
+    bytes = new Uint8Array(fs.readFileSync(path.join(tmp, 'out.mp3'))); mime = 'audio/mpeg';
+    fs.rmSync(tmp, { recursive: true, force: true });
+  } catch (e) { console.log(`[${firm.slug}] ffmpeg not available, storing wav`); }
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, JSON.stringify({ mime, ...(await encryptBytes(bytes, pw)) }));
+  return rel;
 }
+
+// ---------- email ----------
 let transporter = null;
 async function sendEmail(to, msg) {
   if (process.env.RESEND_API_KEY) {
@@ -100,7 +105,7 @@ for (const firm of firms) {
   }
   const byId = new Map(prev.calls.map((c) => [c.id, c]));
   const notified = prev.notified || {};
-  let fresh = 0;
+  let fresh = 0, recCount = 0;
   for (const aid of firm.assistantIds) {
     const list = await vapi(`/call?assistantId=${aid}&limit=100`);
     for (const c of list) {
@@ -109,6 +114,11 @@ for (const firm of firms) {
       if (!c.analysis?.summary && ageMin < 10) continue; // analysis still being generated – pick up next run
       const m = mapCall(c);
       const old = byId.get(m.id);
+      if (old?.recordingFile) m.recordingFile = old.recordingFile;
+      if (!m.recordingFile && m.hasRecording && m.hasConversation && recCount < MAX_RECORDINGS) {
+        try { m.recordingFile = await saveRecording(firm, m, pw); } catch (e) { console.log(`[${firm.slug}] recording failed for ${m.id}: ${e.message}`); }
+      }
+      if (m.recordingFile) recCount++;
       if (!old || JSON.stringify(old) !== JSON.stringify(m)) { byId.set(m.id, m); fresh++; }
     }
   }
@@ -116,7 +126,8 @@ for (const firm of firms) {
   const firstRun = !fs.existsSync(file);
   for (const c of byId.values()) {
     if (notified[c.id] || !c.hasConversation) continue;
-    if (firstRun && (Date.now() - new Date(c.createdAt)) > 6 * 3600e3) { notified[c.id] = 'skipped-old'; continue; }
+    if (firstRun && (Date.now() - new Date(c.createdAt)) > 6 * 3600e3) { notified[c.id] = 'skipped-old'; fresh++; continue; }
+    if (process.env.EMAIL_SINCE && new Date(c.createdAt) < new Date(process.env.EMAIL_SINCE)) { notified[c.id] = 'skipped-before-email-setup'; fresh++; continue; }
     try {
       const via = await sendEmail(firm.notifyEmail, emailFor(firm, c));
       if (via) { notified[c.id] = `${via}@${new Date().toISOString()}`; console.log(`[${firm.slug}] emailed ${firm.notifyEmail} via ${via} for ${c.id}`); fresh++; }
@@ -124,6 +135,7 @@ for (const firm of firms) {
     } catch (e) { console.log(`[${firm.slug}] email failed for ${c.id}: ${e.message}`); }
   }
   const calls = [...byId.values()].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, MAX_CALLS);
+  calls.forEach((c, i) => { if (i >= MAX_RECORDINGS && c.recordingFile) { fs.rmSync(path.join(ROOT, c.recordingFile), { force: true }); delete c.recordingFile; } });
   if (fresh || firstRun) {
     const payload = { firm: { slug: firm.slug, name: firm.name, kind: firm.kind, demo: !!firm.demo, bookingUrl: firm.bookingUrl || '' }, syncedAt: new Date().toISOString(), emailConfigured: !!(process.env.RESEND_API_KEY || (process.env.SMTP_USER && process.env.SMTP_PASS)), calls, notified };
     fs.writeFileSync(file, JSON.stringify(await encrypt(payload, pw)));

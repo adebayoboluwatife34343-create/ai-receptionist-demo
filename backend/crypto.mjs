@@ -18,3 +18,9 @@ export async function decrypt(env, password) {
   const pt = await subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, await key(password, unb64(env.salt)), unb64(env.ct));
   return JSON.parse(new TextDecoder().decode(pt));
 }
+export async function encryptBytes(u8, password) {
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, await key(password, salt), u8);
+  return { v: 1, salt: b64(salt), iv: b64(iv), ct: b64(new Uint8Array(ct)) };
+}

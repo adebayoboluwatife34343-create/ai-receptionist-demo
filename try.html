@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your AI receptionist · trial · LeadSky</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0b1b3a">
+<link rel="icon" href="favicon.png">
+<style>
+:root{--navy:#0b1b3a;--ink:#142038;--muted:#5b6780;--line:#e3e8f1;--accent:#2f6bff;--accent2:#18b394;--red:#e5484d}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#f6f8fc;line-height:1.55}
+.top{background:var(--navy);color:#fff;padding:12px 16px;font-weight:800}.top span{color:#7fa6ff}
+.wrap{max-width:560px;margin:0 auto;padding:22px 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:#e6eeff;color:#1d4fd8;padding:3px 9px;border-radius:99px;margin-bottom:10px}
+h1{font-size:1.5rem;line-height:1.2;margin-bottom:8px}p{color:var(--muted);margin-bottom:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font:inherit;font-weight:700;padding:14px 18px;border-radius:12px;min-height:50px;width:100%;margin-top:10px}
+.btn-primary{background:var(--accent);color:#fff}.btn-outline{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn-end{background:var(--red);color:#fff}.btn[disabled]{opacity:.55}
+.status{font-size:.88rem;min-height:1.4em;color:var(--muted);margin-top:8px}.status.live{color:var(--accent2);font-weight:600}.status.err{color:var(--red)}
+ul{margin:16px 0 0 18px;color:var(--muted);font-size:.92rem}li{margin-bottom:5px}
+.msg{padding:8px 11px;border-radius:12px;font-size:.92rem}.msg small{display:block;font-size:.68rem;font-weight:700;color:var(--muted)}.msg.ai{background:#eaf0ff;align-self:flex-start}.msg.caller{background:#fff;border:1px solid var(--line);align-self:flex-end}
+.chat-sheet{position:fixed;inset:auto 0 0 0;z-index:50;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(11,27,58,.25);display:none;flex-direction:column;max-height:86vh;height:86vh}
+.chat-sheet.open{display:flex}
+.chat-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chat-top b{font-size:1rem}.chat-top small{display:block;color:var(--muted);font-size:.78rem}
+.chat-close{border:0;background:#eef2fa;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+.chat-log{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:#f8faff}
+.chat-log .msg{max-width:85%}
+.chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.chat-form input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px}
+.chat-form button{min-height:46px}
+.chat-status{font-size:.8rem;color:var(--muted);padding:0 16px 6px}
+.backdrop{position:fixed;inset:0;background:rgba(11,27,58,.45);z-index:40;display:none}.backdrop.open{display:block}
+@media(min-width:760px){.chat-sheet{left:auto;right:24px;bottom:24px;width:400px;height:600px;border-radius:20px}}
+
+</style></head><body>
+<div class="top">Lead<span>Sky</span> · AI Receptionist trial</div>
+<div class="wrap"><div class="card">
+  <span class="tag" id="tag">3-day trial</span>
+  <h1 id="title">Your AI receptionist</h1>
+  <p id="intro">This receptionist has been set up with your firm's details. Try it as if you were a new client: talk to it, or type.</p>
+  <div class="actions" data-persona="firm">
+    <button class="btn btn-primary js-call" type="button">🎙️ Talk in your browser</button>
+    <button class="btn btn-outline js-chat" type="button">💬 Type instead</button>
+    <div class="status" aria-live="polite"></div>
+  </div>
+  <ul><li>Ask about your services, hours and consultations.</li><li>Try calling "after hours" or with an urgent problem.</li><li>Each conversation is summarised, emailed to you and shown in your dashboard.</li></ul>
+  <p style="margin-top:16px;font-size:.88rem"><a href="dashboard.html" id="dash">Open your dashboard</a> · Questions: <a href="mailto:leadsky026@gmail.com">leadsky026@gmail.com</a></p>
+</div></div>
+<div class="backdrop" id="chatBackdrop"></div>
+<div class="chat-sheet" id="chatSheet" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+  <div class="chat-top"><div><b id="chatTitle">Chat</b><small>Demo · fictional firm · AI receptionist</small></div><button class="chat-close" id="chatClose" type="button">End chat</button></div>
+  <div class="chat-log" id="chatLog"></div>
+  <div class="chat-status" id="chatStatus" aria-live="polite"></div>
+  <form class="chat-form" id="chatForm" autocomplete="off"><input id="chatInput" placeholder="Type your message…" aria-label="Message" disabled><button class="btn btn-primary" id="chatSend" type="submit" disabled>Send</button></form>
+</div>
+
+
+<script type="module">
+const VAPI_PUBLIC_KEY = "01a612a4-3080-431c-9c5c-30c1badf107c";
+const VAPI_SDK_URL = "https://esm.sh/@vapi-ai/web@3.1.1";
+const params = new URLSearchParams(location.search);
+const slug = params.get('firm') || 'law';
+const firm = (await (await fetch('firms.json?' + Date.now())).json()).find(f => f.slug === slug);
+const set0 = document.querySelector('.actions');
+if (!firm) { document.getElementById('title').textContent = 'Trial not found'; document.getElementById('intro').textContent = 'Please check the link you were sent.'; set0.style.display = 'none'; }
+else {
+  document.title = firm.name + ' · AI receptionist trial';
+  document.getElementById('title').textContent = firm.name;
+  document.getElementById('tag').textContent = firm.demo ? 'Demo · fictional firm' : '3-day trial';
+  document.getElementById('dash').href = 'dashboard.html?firm=' + encodeURIComponent(slug);
+}
+const PERSONAS = { firm: { assistantId: firm ? firm.assistantIds[0] : '', name: firm ? firm.name : '', hello: firm ? `Hello, thank you for contacting ${firm.name}. How can I help you today?` : '' } };
+/* ---------- Call buttons ---------- */
+let vapi = null, activeBtn = null, activeSet = null;
+
+async function getVapi(){
+  if (vapi) return vapi;
+  const mod = await import(VAPI_SDK_URL);
+  const Vapi = mod.default || mod.Vapi;
+  vapi = new Vapi(VAPI_PUBLIC_KEY);
+  vapi.on('call-start', () => { if(activeSet){ setBtn(activeBtn,'🔴 End call',true); setStatus(activeSet,'Connected. Say hello!','live'); } });
+  vapi.on('call-end',   () => reset());
+  vapi.on('speech-start', () => activeSet && setStatus(activeSet,'Receptionist is speaking…','live'));
+  vapi.on('speech-end',   () => activeSet && setStatus(activeSet,'Listening…','live'));
+  vapi.on('error', e => { console.error(e); if(activeSet) setStatus(activeSet,'Sorry, the demo line could not connect. Please try again shortly.','err'); reset(true); });
+  return vapi;
+}
+function setBtn(btn,label,end){ btn.textContent = label; btn.classList.toggle('btn-end',!!end); btn.classList.toggle('btn-primary',!end); btn.disabled=false; }
+function setStatus(set,msg,cls){ const s=set.querySelector('.status'); s.textContent=msg; s.className='status '+(cls||''); }
+function reset(keepMsg){
+  if(activeBtn){ setBtn(activeBtn,'🎙️ Talk in your browser',false); }
+  if(activeSet && !keepMsg) setStatus(activeSet,'Call ended. Thanks for trying it!','');
+  activeBtn=null; activeSet=null;
+}
+
+
+const set = set0, key = 'firm', cfg = PERSONAS.firm, btn = set.querySelector('.js-call');
+btn.addEventListener('click', async () => {
+  if (activeBtn === btn) { vapi && vapi.stop(); return; }
+  activeBtn = btn; activeSet = set; btn.disabled = true; btn.textContent = 'Connecting…';
+  setStatus(set, 'Please allow microphone access if asked…', '');
+  try { const v = await getVapi(); await v.start(cfg.assistantId, { metadata: { channel: 'voice', persona: slug } }); }
+  catch (e) { console.error(e); setStatus(set, 'Could not start the call. Check your microphone permission and try again.', 'err'); reset(true); }
+});
+/* ---------- Text chat ----------
+   Vapi's /chat API needs a paid plan, so "Type instead" opens a silent web session with the
+   same assistant: no microphone, assistant audio muted, and typed messages are sent with
+   add-message. The conversation is logged in Vapi like a call, so it gets the same summary,
+   email and dashboard entry (channel = chat). */
+let chatVapi = null, chatKey = null, chatOpen = false, chatLive = false, botSpeaking = false, readyTimer = null, queue = [];
+// Vapi only answers a typed message once it has finished "saying" its last reply (audio is muted),
+// so messages typed while it is mid-reply are queued and sent the moment it finishes.
+function markReady(){ clearTimeout(readyTimer); if (!chatLive) return; input.disabled = false; sendBtn.disabled = false; if (!queue.length) chatStatus(''); if (document.activeElement !== input) input.focus(); }
+function flushQueue(){ if (!chatLive || botSpeaking || !queue.length) return; const t = queue.splice(0).join('\n'); chatVapi.send({ type: 'add-message', message: { role: 'user', content: t }, triggerResponseEnabled: true }); chatStatus('Receptionist is typing…'); }
+const sheet = document.getElementById('chatSheet'), backdrop = document.getElementById('chatBackdrop');
+const log = document.getElementById('chatLog'), input = document.getElementById('chatInput'), sendBtn = document.getElementById('chatSend');
+const chatStatus = t => document.getElementById('chatStatus').textContent = t || '';
+function bubble(role, text){
+  const d = document.createElement('div'); d.className = 'msg ' + (role === 'user' ? 'caller' : 'ai');
+  d.innerHTML = `<small>${role === 'user' ? 'You' : 'Receptionist'}</small>`; d.appendChild(document.createTextNode(text));
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+function renderConversation(msgs){
+  log.innerHTML = '';
+  if (chatKey) bubble('assistant', PERSONAS[chatKey].hello);
+  const shown = msgs.filter(m => (m.role === 'assistant' || m.role === 'user') && typeof m.content === 'string' && m.content.trim());
+  if (shown[0] && shown[0].role === 'assistant') shown.shift(); // spoken greeting is replaced by the written one above
+  shown.forEach(m => bubble(m.role, m.content));
+}
+async function getChatVapi(){
+  if (chatVapi) return chatVapi;
+  const mod = await import(VAPI_SDK_URL); const Vapi = mod.default || mod.Vapi;
+  // A silent audio track stands in for the microphone, so typing never asks for mic permission.
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const silentTrack = ctx.createMediaStreamDestination().stream.getAudioTracks()[0];
+  chatVapi = new Vapi(VAPI_PUBLIC_KEY, undefined, undefined, { audioSource: silentTrack });
+  chatVapi.on('call-start', () => { chatLive = true; chatVapi.setVolume?.(0); botSpeaking = true; readyTimer = setTimeout(markReady, 4000); });
+  chatVapi.on('call-end', () => { chatLive = false; queue = []; clearTimeout(readyTimer); input.disabled = true; sendBtn.disabled = true; if (chatOpen) chatStatus('Chat ended. Thank you! The firm has been sent a summary.'); });
+  let streamEl = null, streamText = '';
+  chatVapi.on('message', m => {
+    if (m.type === 'speech-update' && m.role === 'assistant') {
+      botSpeaking = m.status === 'started';
+      if (!botSpeaking) { markReady(); flushQueue(); }
+    }
+    if (m.type === 'model-output' && typeof m.output === 'string') {
+      // Stream the reply as text as soon as the model writes it (the audio is muted).
+      if (!streamEl) { streamEl = bubble('assistant', ''); streamText = ''; }
+      streamText += m.output; streamEl.lastChild.textContent = streamText; log.scrollTop = log.scrollHeight; chatStatus('');
+    }
+    if (m.type === 'conversation-update' && Array.isArray(m.conversation)) {
+      const last = m.conversation[m.conversation.length - 1];
+      if (last && last.role === 'assistant') { streamEl = null; renderConversation(m.conversation); }
+    }
+    if (m.type === 'user-interrupted' || (m.type === 'speech-update' && m.role === 'assistant' && m.status === 'stopped')) streamEl = null;
+  });
+  chatVapi.__resetStream = () => { streamEl = null; };
+  chatVapi.on('error', e => { console.error(e); chatStatus('Sorry, the chat could not connect. Please try again shortly.'); });
+  return chatVapi;
+}
+async function openChat(key){
+  const cfg = PERSONAS[key]; if (!(VAPI_PUBLIC_KEY && cfg.assistantId)) return;
+  if (chatLive) await closeChat(true);
+  chatKey = key; chatOpen = true; log.innerHTML = '';
+  document.getElementById('chatTitle').textContent = cfg.name;
+  sheet.classList.add('open'); backdrop.classList.add('open');
+  bubble('assistant', cfg.hello); input.disabled = true; sendBtn.disabled = true; chatStatus('Connecting…');
+  try {
+    const v = await getChatVapi();
+    await v.start(cfg.assistantId, { firstMessage: 'Hello, how can I help?', silenceTimeoutSeconds: 180, metadata: { channel: 'chat', persona: key } }, undefined, undefined, undefined, { microphonePreflightEnabled: false });
+  } catch (e) { console.error(e); chatStatus('Sorry, the chat could not start. Please try again shortly.'); }
+}
+async function closeChat(silent){
+  chatOpen = !!silent && chatOpen; if (chatVapi && chatLive) { try { await chatVapi.stop(); } catch(e){} }
+  if (!silent){ sheet.classList.remove('open'); backdrop.classList.remove('open'); chatOpen = false; }
+}
+document.getElementById('chatForm').addEventListener('submit', e => {
+  e.preventDefault(); const t = input.value.trim(); if (!t || !chatLive) return;
+  chatVapi.__resetStream?.(); bubble('user', t); input.value = '';
+  queue.push(t);
+  if (botSpeaking) chatStatus('Sending as soon as the receptionist finishes…'); else flushQueue();
+});
+document.getElementById('chatClose').addEventListener('click', () => closeChat(false));
+backdrop.addEventListener('click', () => closeChat(false));
+
+set.querySelector('.js-chat').addEventListener('click', () => openChat('firm'));
+</script></body></html>
